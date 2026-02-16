@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Add Load - Carrier Load Manager{% endblock %}
+
+{% block content %}
+<div class="add-load-form">
+    <h2>Add New Load</h2>
+    
+    <div class="dat-paste-section">
+        <h3>Quick Add: Paste DAT Posting</h3>
+        <p class="help-text">Paste the information you posted to DAT, and we'll try to auto-fill the form below.</p>
+        <textarea id="dat-paste" rows="6" placeholder="Paste DAT posting info here...&#10;&#10;Example:&#10;Pick Up: Columbus, OH&#10;Drop Off: Lafayette, IN&#10;Trip Miles: 235 mi&#10;Weight: 35,000 lbs&#10;Commodity: Auto Parts"></textarea>
+        <button type="button" class="btn btn-secondary" onclick="parseDAT()">Parse & Fill Form</button>
+    </div>
+
+    <hr>
+
+    <form method="POST" id="load-form">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="pickup_location">Pickup Location *</label>
+                <input type="text" id="pickup_location" name="pickup_location" 
+                       value="{{ load_data.pickup_location if load_data else '' }}" 
+                       placeholder="Columbus, OH" required>
+            </div>
+
+            <div class="form-group">
+                <label for="delivery_location">Delivery Location *</label>
+                <input type="text" id="delivery_location" name="delivery_location" 
+                       value="{{ load_data.delivery_location if load_data else '' }}" 
+                       placeholder="Lafayette, IN" required>
+            </div>
+
+            <div class="form-group">
+                <label for="pickup_time">Pickup Time</label>
+                <input type="text" id="pickup_time" name="pickup_time" 
+                       value="{{ load_data.pickup_time if load_data else '' }}" 
+                       placeholder="by 1800">
+            </div>
+
+            <div class="form-group">
+                <label for="delivery_time">Delivery Time</label>
+                <input type="text" id="delivery_time" name="delivery_time" 
+                       value="{{ load_data.delivery_time if load_data else '' }}" 
+                       placeholder="tomorrow at 0800 by appointment">
+            </div>
+
+            <div class="form-group">
+                <label for="weight">Weight</label>
+                <input type="text" id="weight" name="weight" 
+                       value="{{ load_data.weight if load_data else '' }}" 
+                       placeholder="35,000 lbs">
+            </div>
+
+            <div class="form-group">
+                <label for="commodity">Commodity</label>
+                <input type="text" id="commodity" name="commodity" 
+                       value="{{ load_data.commodity if load_data else '' }}" 
+                       placeholder="Auto Parts">
+            </div>
+
+            <div class="form-group">
+                <label for="pricing">Pricing ($) *</label>
+                <input type="number" id="pricing" name="pricing" 
+                       value="{{ load_data.pricing if load_data else '' }}" 
+                       placeholder="1000" required min="0" step="1">
+            </div>
+
+            <div class="form-group">
+                <label for="trip_miles">Trip Miles</label>
+                <input type="number" id="trip_miles" name="trip_miles" 
+                       value="{{ load_data.trip_miles if load_data else '' }}" 
+                       placeholder="235" min="0" step="1">
+            </div>
+
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="active" {% if not load_data or load_data.status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if load_data and load_data.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Load</button>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+async function parseDAT() {
+    const datText = document.getElementById('dat-paste').value;
+    if (!datText.trim()) {
+        alert('Please paste DAT posting information first');
+        return;
+    }
+
+    try {
+        const response = await fetch('/parse_dat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ dat_text: datText })
+        });
+
+        const data = await response.json();
+        
+        if (data.error) {
+            alert('Error: ' + data.error);
+            return;
+        }
+
+        // Fill form fields
+        if (data.pickup_location) document.getElementById('pickup_location').value = data.pickup_location;
+        if (data.delivery_location) document.getElementById('delivery_location').value = data.delivery_location;
+        if (data.pickup_time) document.getElementById('pickup_time').value = data.pickup_time;
+        if (data.delivery_time) document.getElementById('delivery_time').value = data.delivery_time;
+        if (data.weight) document.getElementById('weight').value = data.weight;
+        if (data.commodity) document.getElementById('commodity').value = data.commodity;
+        if (data.pricing) document.getElementById('pricing').value = data.pricing;
+        if (data.trip_miles) document.getElementById('trip_miles').value = data.trip_miles;
+
+        alert('Form filled! Please review and adjust as needed, then click Save Load.');
+    } catch (error) {
+        console.error('Error parsing DAT:', error);
+        alert('Error parsing DAT format. Please fill the form manually.');
+    }
+}
+</script>
+{% endblock %}

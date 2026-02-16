@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Sync from DAT - Carrier Load Manager{% endblock %}
+
+{% block content %}
+<div class="sync-dat-section">
+    <h2>Sync Loads from DAT API</h2>
+    
+    {% if dat_configured %}
+    <div class="dat-status">
+        <p><strong>Status:</strong> <span id="dat-status-text">Checking...</span></p>
+        <div id="dat-status-details"></div>
+    </div>
+    
+    <div class="sync-actions">
+        <form method="POST" action="{{ url_for('sync_dat') }}">
+            <button type="submit" class="btn btn-primary" id="sync-button">
+                Sync Now from DAT
+            </button>
+        </form>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to Loads</a>
+    </div>
+    
+    <div class="sync-info">
+        <h3>How it works:</h3>
+        <ul>
+            <li>Fetches all active loads posted to DAT by your account</li>
+            <li>Automatically adds new loads to your system</li>
+            <li>Updates existing loads if they've changed</li>
+            <li>Matches loads by ID or location</li>
+        </ul>
+        <p><strong>Note:</strong> You may still need to set pricing manually, as DAT API may not include your target rates.</p>
+    </div>
+    {% else %}
+    <div class="dat-not-configured">
+        <div class="alert alert-warning">
+            <h3>DAT API Not Configured</h3>
+            <p>To enable DAT API sync, add the following to your <code>.env</code> file:</p>
+            <pre>
+DAT_API_KEY=your_dat_api_key
+DAT_API_SECRET=your_dat_api_secret
+DAT_SYNC_ENABLED=true
+DAT_SYNC_INTERVAL=300
+            </pre>
+            <p>Contact DAT to get your API credentials.</p>
+        </div>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to Loads</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Check DAT API status on page load
+if ({{ 'true' if dat_configured else 'false' }}) {
+    fetch('/api/dat_status')
+        .then(response => response.json())
+        .then(data => {
+            const statusText = document.getElementById('dat-status-text');
+            const statusDetails = document.getElementById('dat-status-details');
+            
+            if (data.connected) {
+                statusText.textContent = 'Connected ✓';
+                statusText.style.color = 'green';
+                statusDetails.innerHTML = `
+                    <p>DAT API is connected and working.</p>
+                    <p>Test query returned ${data.test_loads} load(s).</p>
+                `;
+            } else if (data.configured) {
+                statusText.textContent = 'Configuration Error';
+                statusText.style.color = 'red';
+                statusDetails.innerHTML = `
+                    <p>DAT API is configured but connection failed.</p>
+                    <p>Error: ${data.error || data.message}</p>
+                    <p>Please check your API credentials in .env</p>
+                `;
+            } else {
+                statusText.textContent = 'Not Configured';
+                statusText.style.color = 'orange';
+                statusDetails.innerHTML = '<p>DAT API credentials not found.</p>';
+            }
+        })
+        .catch(error => {
+            document.getElementById('dat-status-text').textContent = 'Error checking status';
+            document.getElementById('dat-status-text').style.color = 'red';
+        });
+}
+</script>
+{% endblock %}

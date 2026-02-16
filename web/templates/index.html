@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="loads-list">
+    <div class="header-actions">
+        <h2>Active Loads</h2>
+        <div class="action-buttons">
+            <a href="{{ url_for('add_load') }}" class="btn btn-primary">+ Add New Load</a>
+            <a href="{{ url_for('sync_dat') }}" class="btn btn-secondary">Sync from DAT</a>
+        </div>
+    </div>
+
+    {% if loads %}
+    <table class="loads-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Pickup</th>
+                <th>Delivery</th>
+                <th>Commodity</th>
+                <th>Pricing</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for load in loads %}
+            <tr>
+                <td>{{ load.id }}</td>
+                <td>{{ load.pickup_location }}{% if load.pickup_time %} <small>({{ load.pickup_time }})</small>{% endif %}</td>
+                <td>{{ load.delivery_location }}{% if load.delivery_time %} <small>({{ load.delivery_time }})</small>{% endif %}</td>
+                <td>{{ load.commodity or load.weight or 'N/A' }}</td>
+                <td>${{ load.pricing }}</td>
+                <td><span class="status status-{{ load.status }}">{{ load.status }}</span></td>
+                <td>
+                    <a href="{{ url_for('edit_load', load_id=load.id) }}" class="btn btn-sm">Edit</a>
+                    <form method="POST" action="{{ url_for('delete_load', load_id=load.id) }}" style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Deactivate this load?')">Deactivate</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No active loads. <a href="{{ url_for('add_load') }}">Add your first load</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
